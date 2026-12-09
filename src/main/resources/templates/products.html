@@ -22,7 +22,7 @@
 
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h2 class="mb-0">Quan ly Product (AJAX CRUD)</h2>
+        <h2 class="mb-0">Quan ly Product (AJAX + Multipart Upload)</h2>
         <button class="btn btn-success" onclick="openCreateModal()">+ Them Product</button>
     </div>
 
@@ -66,58 +66,60 @@
     </div>
 </div>
 
-<!-- Modal Create / Update -->
+<!-- Modal Create / Update (FormData + File Upload) -->
 <div class="modal fade" id="productModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalTitle">Them Product</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <input type="hidden" id="productId">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Ten Product *</label>
-                        <input type="text" id="productName" class="form-control" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Category *</label>
-                        <select id="productCategory" class="form-select" required></select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Gia (Unit Price) *</label>
-                        <input type="number" id="unitPrice" class="form-control" min="0" value="0">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">So luong *</label>
-                        <input type="number" id="quantity" class="form-control" min="0" value="1">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Giam gia (%)</label>
-                        <input type="number" id="discount" class="form-control" min="0" max="100" value="0">
-                    </div>
-                    <div class="col-md-8">
-                        <label class="form-label">Image URL</label>
-                        <input type="text" id="images" class="form-control" placeholder="https://...">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Trang thai</label>
-                        <select id="status" class="form-select">
-                            <option value="1">Dang ban</option>
-                            <option value="0">Ngung ban</option>
-                        </select>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Mo ta</label>
-                        <textarea id="description" class="form-control" rows="3"></textarea>
+            <form id="productForm" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Them Product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="productId" name="productId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Ten Product *</label>
+                            <input type="text" id="productName" name="productName" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Category *</label>
+                            <select id="productCategory" name="categoryId" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Gia (Unit Price) *</label>
+                            <input type="number" id="unitPrice" name="unitPrice" class="form-control" min="0" value="0" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">So luong *</label>
+                            <input type="number" id="quantity" name="quantity" class="form-control" min="0" value="1" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Giam gia (%)</label>
+                            <input type="number" id="discount" name="discount" class="form-control" min="0" max="100" value="0">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Image (File anh)</label>
+                            <input type="file" id="imageFile" name="imageFile" class="form-control" accept="image/*">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Trang thai</label>
+                            <select id="status" name="status" class="form-select">
+                                <option value="1">Dang ban</option>
+                                <option value="0">Ngung ban</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Mo ta</label>
+                            <textarea id="description" name="description" class="form-control" rows="3"></textarea>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Dong</button>
-                <button type="button" class="btn btn-success" onclick="saveProduct()">Luu</button>
-            </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Dong</button>
+                    <button type="submit" class="btn btn-success">Luu</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -188,7 +190,7 @@
         $('#unitPrice').val(0);
         $('#quantity').val(1);
         $('#discount').val(0);
-        $('#images').val('');
+        $('#imageFile').val('');
         $('#description').val('');
         $('#status').val('1');
         $('#modalTitle').text('Them Product');
@@ -197,8 +199,9 @@
 
     function openEditModal(id) {
         $.ajax({
-            url: `/api/product/${id}`,
-            method: 'GET',
+            url: '/api/product/getProduct',
+            method: 'POST',
+            data: { id: id },
             success: function (res) {
                 const p = res.body;
                 $('#productId').val(p.productId);
@@ -206,7 +209,7 @@
                 $('#unitPrice').val(p.unitPrice);
                 $('#quantity').val(p.quantity);
                 $('#discount').val(p.discount);
-                $('#images').val(p.images || '');
+                $('#imageFile').val('');
                 $('#description').val(p.description || '');
                 $('#status').val(String(p.status));
                 if (p.category) $('#productCategory').val(p.category.categoryId);
@@ -216,27 +219,21 @@
         });
     }
 
-    function saveProduct() {
+    $('#productForm').submit(function (e) {
+        e.preventDefault();
         const id = $('#productId').val();
-        const payload = {
-            productName: $('#productName').val().trim(),
-            categoryId: Number($('#productCategory').val()),
-            unitPrice: Number($('#unitPrice').val()),
-            quantity: Number($('#quantity').val()),
-            discount: Number($('#discount').val()),
-            images: $('#images').val().trim(),
-            description: $('#description').val().trim(),
-            status: Number($('#status').val())
-        };
-        if (!payload.productName || !payload.categoryId) {
-            alert('Vui long nhap ten Product va chon Category!');
-            return;
+        const formData = new FormData(this);
+        if (!id) {
+            formData.delete('productId');
         }
         $.ajax({
-            url: id ? `/api/product/${id}` : '/api/product',
-            method: id ? 'PUT' : 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify(payload),
+            url: id ? '/api/product/updateProduct' : '/api/product/addProduct',
+            type: id ? 'PUT' : 'POST',
+            dataType: 'json',
+            data: formData,
+            cache: false,
+            contentType: false,
+            processData: false,
             success: function (res) {
                 modal.hide();
                 showAlert(res.message);
@@ -246,12 +243,12 @@
                 showAlert(xhr.responseJSON?.message || 'Co loi xay ra', 'danger');
             }
         });
-    }
+    });
 
     function deleteProduct(id) {
         if (!confirm('Ban co chac muon xoa Product #' + id + '?')) return;
         $.ajax({
-            url: `/api/product/${id}`,
+            url: '/api/product/deleteProduct?productId=' + id,
             method: 'DELETE',
             success: function (res) {
                 showAlert(res.message);

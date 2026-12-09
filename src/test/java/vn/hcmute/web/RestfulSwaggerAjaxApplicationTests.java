@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -111,5 +112,51 @@ class RestfulSwaggerAjaxApplicationTests {
         mockMvc.perform(get("/")).andExpect(status().isOk());
         mockMvc.perform(get("/categories")).andExpect(status().isOk());
         mockMvc.perform(get("/products")).andExpect(status().isOk());
+    }
+
+    @Test
+    void testMultipartCategoryAndProductEndpointsFromPdf() throws Exception {
+        MockMultipartFile iconFile = new MockMultipartFile("icon", "icon.png", "image/png", "dummy-image".getBytes());
+
+        MvcResult catRes = mockMvc.perform(multipart("/api/category/addCategory")
+                        .file(iconFile)
+                        .param("categoryName", "Audio"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value(true))
+                .andExpect(jsonPath("$.body.categoryName").value("Audio"))
+                .andReturn();
+
+        long catId = objectMapper.readTree(catRes.getResponse().getContentAsString())
+                .get("body").get("categoryId").asLong();
+
+        mockMvc.perform(post("/api/category/getCategory").param("id", String.valueOf(catId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.body.categoryName").value("Audio"));
+
+        MockMultipartFile prodImage = new MockMultipartFile("imageFile", "speaker.png", "image/png", "dummy-prod".getBytes());
+        MvcResult prodRes = mockMvc.perform(multipart("/api/product/addProduct")
+                        .file(prodImage)
+                        .param("productName", "JBL Flip 6")
+                        .param("unitPrice", "2500000")
+                        .param("discount", "5")
+                        .param("description", "Bluetooth Speaker")
+                        .param("categoryId", String.valueOf(catId))
+                        .param("quantity", "10")
+                        .param("status", "1"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value(true))
+                .andExpect(jsonPath("$.body.productName").value("JBL Flip 6"))
+                .andReturn();
+
+        long prodId = objectMapper.readTree(prodRes.getResponse().getContentAsString())
+                .get("body").get("productId").asLong();
+
+        mockMvc.perform(delete("/api/product/deleteProduct").param("productId", String.valueOf(prodId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(true));
+
+        mockMvc.perform(delete("/api/category/deleteCategory").param("categoryId", String.valueOf(catId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(true));
     }
 }

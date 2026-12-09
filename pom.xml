@@ -38,6 +38,13 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
+        <!-- File upload helper -->
+        <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>2.16.1</version>
+        </dependency>
+
         <!-- Swagger 3 / OpenAPI 3 for Spring Boot 3 -->
         <dependency>
             <groupId>org.springdoc</groupId>

@@ -22,7 +22,7 @@
 
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h2 class="mb-0">Quan ly Category (AJAX CRUD)</h2>
+        <h2 class="mb-0">Quan ly Category (AJAX + Multipart Upload)</h2>
         <button class="btn btn-primary" onclick="openCreateModal()">+ Them Category</button>
     </div>
 
@@ -53,29 +53,31 @@
     </div>
 </div>
 
-<!-- Modal Create / Update -->
+<!-- Modal Create / Update (FormData + File Upload) -->
 <div class="modal fade" id="categoryModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalTitle">Them Category</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <input type="hidden" id="categoryId">
-                <div class="mb-3">
-                    <label class="form-label">Ten Category *</label>
-                    <input type="text" id="categoryName" class="form-control" required>
+            <form id="categoryForm" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Them Category</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Icon URL</label>
-                    <input type="text" id="categoryIcon" class="form-control" placeholder="https://...">
+                <div class="modal-body">
+                    <input type="hidden" id="categoryId" name="categoryId">
+                    <div class="mb-3">
+                        <label class="form-label">Ten Category *</label>
+                        <input type="text" id="categoryName" name="categoryName" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Icon (File anh)</label>
+                        <input type="file" id="categoryIcon" name="icon" class="form-control" accept="image/*">
+                    </div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Dong</button>
-                <button type="button" class="btn btn-primary" onclick="saveCategory()">Luu</button>
-            </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Dong</button>
+                    <button type="submit" class="btn btn-primary">Luu</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -127,34 +129,35 @@
 
     function openEditModal(id) {
         $.ajax({
-            url: `/api/category/${id}`,
-            method: 'GET',
+            url: '/api/category/getCategory',
+            method: 'POST',
+            data: { id: id },
             success: function (res) {
                 const c = res.body;
                 $('#categoryId').val(c.categoryId);
                 $('#categoryName').val(c.categoryName);
-                $('#categoryIcon').val(c.icon || '');
+                $('#categoryIcon').val('');
                 $('#modalTitle').text('Cap nhat Category #' + c.categoryId);
                 modal.show();
             }
         });
     }
 
-    function saveCategory() {
+    $('#categoryForm').submit(function (e) {
+        e.preventDefault();
         const id = $('#categoryId').val();
-        const payload = {
-            categoryName: $('#categoryName').val().trim(),
-            icon: $('#categoryIcon').val().trim()
-        };
-        if (!payload.categoryName) {
-            alert('Vui long nhap ten Category!');
-            return;
+        const formData = new FormData(this);
+        if (!id) {
+            formData.delete('categoryId');
         }
         $.ajax({
-            url: id ? `/api/category/${id}` : '/api/category',
-            method: id ? 'PUT' : 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify(payload),
+            url: id ? '/api/category/updateCategory' : '/api/category/addCategory',
+            type: id ? 'PUT' : 'POST',
+            dataType: 'json',
+            data: formData,
+            cache: false,
+            contentType: false,
+            processData: false,
             success: function (res) {
                 modal.hide();
                 showAlert(res.message);
@@ -164,12 +167,12 @@
                 showAlert(xhr.responseJSON?.message || 'Co loi xay ra', 'danger');
             }
         });
-    }
+    });
 
     function deleteCategory(id) {
         if (!confirm('Ban co chac muon xoa Category #' + id + '?')) return;
         $.ajax({
-            url: `/api/category/${id}`,
+            url: '/api/category/deleteCategory?categoryId=' + id,
             method: 'DELETE',
             success: function (res) {
                 showAlert(res.message);
